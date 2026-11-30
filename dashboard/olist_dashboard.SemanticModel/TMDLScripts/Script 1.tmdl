@@ -1,0 +1,15 @@
+createOrReplace
+
+	ref table fact_order_items
+
+		measure 'Category Cumulative %' =
+				VAR revenue_kategori_ini = [Product Revenue]
+				VAR semua_kategori =
+					ADDCOLUMNS ( ALL ( dim_product[category_name] ), "@revenue", [Product Revenue] )
+				VAR revenue_kumulatif =
+					SUMX ( FILTER ( semua_kategori, [@revenue] >= revenue_kategori_ini ), [@revenue] )
+				VAR revenue_total =
+					SUMX ( semua_kategori, [@revenue] )
+				RETURN
+					DIVIDE ( revenue_kumulatif, revenue_total )
+			formatString: 0.0%

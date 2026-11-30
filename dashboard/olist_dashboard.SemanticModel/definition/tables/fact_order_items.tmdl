@@ -1,0 +1,183 @@
+table fact_order_items
+	lineageTag: 9bae764a-1f62-44f2-b868-d3a006637f7e
+
+	measure 'Product Revenue' = CALCULATE ( SUM ( fact_order_items[price] ), fact_order_items[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: af34df22-ab25-43d6-843e-a615aae218a6
+
+	measure 'Active Sellers' = CALCULATE ( DISTINCTCOUNT ( fact_order_items[seller_id] ), fact_order_items[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: 8115ccd2-0467-4c5a-8803-309fa052cfee
+
+	measure 'Category Cumulative %' =
+			VAR revenue_kategori_ini = [Product Revenue]
+			VAR semua_kategori =
+				ADDCOLUMNS ( ALL ( dim_product[category_name] ), "@revenue", [Product Revenue] )
+			VAR revenue_kumulatif =
+				SUMX ( FILTER ( semua_kategori, [@revenue] >= revenue_kategori_ini ), [@revenue] )
+			VAR revenue_total =
+				SUMX ( semua_kategori, [@revenue] )
+			RETURN
+				DIVIDE ( revenue_kumulatif, revenue_total )
+		formatString: 0.0%
+		lineageTag: 9b2b4092-7f57-4ba1-82ea-b3dc8126db42
+
+	measure 'Seller Avg Review' = CALCULATE ( AVERAGE ( fact_order_items[review_score] ), fact_order_items[is_valid_sale] = TRUE () )
+		formatString: 0.00
+		lineageTag: 7e76c0ae-2b3b-4a14-b2f4-85c931914c78
+
+	measure 'Seller Late %' =
+			DIVIDE (
+				CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), fact_order_items[is_late] = TRUE () ),
+				CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), NOT ISBLANK ( fact_order_items[is_late] ) )
+			)
+		formatString: 0.0%
+		lineageTag: 9d0ddaea-a2dd-4632-b31e-d6904c1d1d13
+
+	measure 'Seller Orders' = CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), fact_order_items[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: 651d63c0-77b7-4625-9745-441a7ecf9110
+
+	column order_id
+		dataType: string
+		lineageTag: a68bbbbc-fc72-4fc3-b2f1-2014b3c4fb48
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_item_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 8866d501-327b-481b-ba68-bc954f8bcb71
+		summarizeBy: sum
+		sourceColumn: order_item_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: f02fce7d-42a3-43b3-86ca-8115abc9e53d
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column purchase_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4cfbb6f7-d43a-45b3-a337-6df4db5c015d
+		summarizeBy: none
+		sourceColumn: purchase_date
+
+		variation Variation
+			isDefault
+			relationship: 0ca9d066-f5d9-4b7d-a1a3-7ae86144eecd
+			defaultHierarchy: LocalDateTable_c8bd1f18-4e9d-4dd9-8371-e7b7fb6acbb4.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column is_valid_sale
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 800b2e64-8f6e-4921-82c9-e4c6fd4fb866
+		summarizeBy: none
+		sourceColumn: is_valid_sale
+
+		annotation SummarizationSetBy = Automatic
+
+	column in_analysis_period
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: aa2463bb-084c-43f6-9e8e-74d5b1dd3ec2
+		summarizeBy: none
+		sourceColumn: in_analysis_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: string
+		lineageTag: 9315a255-7ed2-42e7-b1c6-8ad44000a593
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seller_id
+		dataType: string
+		lineageTag: 3a32b18a-5f4a-487f-9431-4609a3935fa5
+		summarizeBy: none
+		sourceColumn: seller_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column price
+		dataType: double
+		lineageTag: cdd0c64e-aa28-44aa-82a0-43319dbf3fa8
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_value
+		dataType: double
+		lineageTag: 4b4833e8-9998-4065-8301-80399921aee0
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column item_value
+		dataType: double
+		lineageTag: 0271c16d-126b-458d-b613-2305a18c3f5e
+		summarizeBy: sum
+		sourceColumn: item_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_late
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 04a0bb0a-f3d2-4a30-a343-e2160add0e45
+		summarizeBy: none
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c17e4d9-7e7e-48ef-b220-81d3d62d5807
+		summarizeBy: sum
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_order_items = m
+		mode: import
+		source =
+				let
+				    // Baca CSV hasil run_sql.py
+				    Sumber = Csv.Document(
+				        File.Contents("C:\Users\Arif Raharjo\Documents\olist-business-analysis\data\model\fact_order_items.csv"),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    // Baris pertama jadi nama kolom
+				    DenganHeader = Table.PromoteHeaders(Sumber, [PromoteAllScalars = true]),
+				    // Ubah tipe data pakai locale en-US supaya titik desimal terbaca benar
+				    TipeData = Table.TransformColumnTypes(DenganHeader, {{"order_id", type text}, {"order_item_id", Int64.Type}, {"customer_unique_id", type text}, {"purchase_date", type date}, {"is_valid_sale", type logical}, {"in_analysis_period", type logical}, {"product_id", type text}, {"seller_id", type text}, {"price", type number}, {"freight_value", type number}, {"item_value", type number}, {"is_late", type logical}, {"review_score", Int64.Type}}, "en-US")
+				in
+				    TipeData
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

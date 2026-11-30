@@ -1,0 +1,66 @@
+table dim_product
+	lineageTag: 9baa3f8d-4f4f-4536-b194-7e0669e62004
+
+	column product_id
+		dataType: string
+		lineageTag: d81df67d-f7f2-44ca-a82f-dc51fd94bfed
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column category_name
+		dataType: string
+		lineageTag: 320acaec-3bc4-4ee3-ae5a-1c66b4a2c3d5
+		summarizeBy: none
+		sourceColumn: category_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category_name_pt
+		dataType: string
+		lineageTag: 665b4407-c2bf-4ae7-b81d-2ade021b1718
+		summarizeBy: none
+		sourceColumn: category_name_pt
+
+		annotation SummarizationSetBy = Automatic
+
+	column photos_qty
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a84ec26-176f-4620-b616-35f109af1381
+		summarizeBy: none
+		sourceColumn: photos_qty
+
+		annotation SummarizationSetBy = Automatic
+
+	column weight_g
+		dataType: double
+		lineageTag: f2d71047-16ea-43fd-ac02-fa9b03acf2c3
+		summarizeBy: none
+		sourceColumn: weight_g
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    // Baca CSV hasil run_sql.py
+				    Sumber = Csv.Document(
+				        File.Contents("C:\Users\Arif Raharjo\Documents\olist-business-analysis\data\model\dim_product.csv"),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    // Baris pertama jadi nama kolom
+				    DenganHeader = Table.PromoteHeaders(Sumber, [PromoteAllScalars = true]),
+				    // Ubah tipe data pakai locale en-US supaya titik desimal terbaca benar
+				    TipeData = Table.TransformColumnTypes(DenganHeader, {{"product_id", type text}, {"category_name", type text}, {"category_name_pt", type text}, {"photos_qty", Int64.Type}, {"weight_g", type number}}, "en-US")
+				in
+				    TipeData
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

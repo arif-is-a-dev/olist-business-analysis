@@ -1,5 +1,18 @@
 # Panduan Membangun Dashboard Power BI
 
+> **Status:** dashboard sudah jadi di `olist_dashboard.pbix` dan `olist_dashboard.pbip` (4 halaman, 6 tabel, 6 relasi, 27 measure).
+> Panduan di bawah menjelaskan cara dashboard itu dibangun, untuk dipelajari atau dibangun ulang dari nol.
+>
+> Ringkasan cara bangunnya:
+> 1. Import 6 CSV pakai script Power Query di `powerquery/` (Blank Query → Advanced Editor). Tipe data dibaca dengan locale en-US.
+> 2. Relasi tanggal dibuat lewat **TMDL view**; relasi lain dari autodetect (relasi `order_id` antar tabel fakta dihapus).
+> 3. Measure dibuat sekaligus lewat **DAX query view** (`measures_query.dax` → Run → *Update model with changes*), lalu format angka lewat TMDL view.
+> 4. Halaman dashboard ditulis sebagai file **PBIR** (JSON per visual) di `olist_dashboard.Report/definition/pages/`.
+>
+> Pelajaran penting dari proses validasi:
+> - Di DAX, `kolom = FALSE()` juga bernilai benar untuk BLANK → tambahkan `NOT ISBLANK(...)`.
+> - Filter di dalam `CALCULATE` menimpa filter sumbu chart pada kolom yang sama → pakai `KEEPFILTERS`.
+
 Target akhirnya: `dashboard/olist_dashboard.pbix` dengan 4 halaman, plus screenshot setiap halaman di `dashboard/screenshots/`.
 
 ---

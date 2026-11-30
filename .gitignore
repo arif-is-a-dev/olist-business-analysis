@@ -5,3 +5,8 @@ data/model/*.csv
 *.duckdb.wal
 __pycache__/
 .venv/
+
+# file lokal Power BI Project (cache data & setting pribadi)
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+**/.pbi/editorSettings.json

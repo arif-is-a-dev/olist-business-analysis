@@ -4,8 +4,21 @@
 
 Proyek ini menganalisis ±98 ribu order dari marketplace Brasil Olist (Jan 2017 – Agu 2018) dengan alur kerja seorang Data Analyst: data mentah relasional dimuat ke database, dibersihkan dan dimodelkan sebagai **star schema dengan SQL**, dianalisis, lalu disajikan dalam **dashboard Power BI** dan **laporan insight** berisi rekomendasi.
 
-<!-- Ganti dengan screenshot dashboard setelah jadi -->
-<!-- ![Dashboard](dashboard/screenshots/01_overview.png) -->
+![Dashboard Overview](dashboard/screenshots/01_overview.png)
+
+<details>
+<summary>Lihat halaman dashboard lainnya</summary>
+
+**Pelanggan & Retensi**
+![Pelanggan](dashboard/screenshots/02_customer.png)
+
+**Pengiriman & Kepuasan**
+![Pengiriman](dashboard/screenshots/03_logistics.png)
+
+**Produk & Seller**
+![Produk dan Seller](dashboard/screenshots/04_product_seller.png)
+
+</details>
 
 ## Temuan utama
 
@@ -26,7 +39,7 @@ Detail lengkap dan rekomendasi: **[report/insight_report.md](report/insight_repo
 | Load data | Python + DuckDB |
 | Cleaning & modeling | SQL (CTE, window function, star schema) |
 | Analisis | SQL: cohort retention, segmentasi RFM, Pareto, analisis keterlambatan |
-| Visualisasi | Power BI (DAX measures), matplotlib untuk grafik laporan |
+| Visualisasi | Power BI (DAX, Power Query, TMDL/PBIP), matplotlib untuk grafik laporan |
 
 ## Data model (star schema)
 
@@ -61,8 +74,12 @@ Keputusan cleaning penting:
 │   └── 04_analysis/            # 8 query analisis (1 file = 1 pertanyaan)
 ├── outputs/                    # hasil query analisis (CSV)
 ├── dashboard/
+│   ├── olist_dashboard.pbix    # dashboard Power BI (siap dibuka)
+│   ├── olist_dashboard.pbip    # versi Power BI Project (model TMDL + report PBIR, ramah Git)
+│   ├── powerquery/             # script Power Query (M) untuk import CSV
 │   ├── measures.dax            # semua DAX measure + angka target validasi
-│   └── dashboard_guide.md      # langkah membangun dashboard
+│   ├── screenshots/
+│   └── dashboard_guide.md      # catatan cara dashboard dibangun
 └── report/
     ├── insight_report.md
     └── figures/
@@ -78,7 +95,7 @@ Keputusan cleaning penting:
    python scripts/run_sql.py
    python scripts/make_charts.py
    ```
-3. Import CSV di `data/model/` ke Power BI. Ikuti [dashboard/dashboard_guide.md](dashboard/dashboard_guide.md).
+3. Buka `dashboard/olist_dashboard.pbix` di Power BI Desktop. Kalau lokasi folder berbeda, ubah path CSV di Transform data → Advanced Editor (script ada di `dashboard/powerquery/`), lalu Refresh.
 
 ## Lisensi data
 

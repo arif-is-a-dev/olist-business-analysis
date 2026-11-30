@@ -1,0 +1,153 @@
+table dim_customer
+	lineageTag: df2154db-2776-4624-babc-9c3dc925cb71
+
+	measure 'Repeat Customers' =
+			CALCULATE (
+				COUNTROWS ( dim_customer ),
+				KEEPFILTERS ( dim_customer[is_repeat_customer] = TRUE () ),
+				KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" )
+			)
+		formatString: #,0
+		lineageTag: bb593727-f896-4390-86cb-98694427fe30
+
+	measure 'Customers In Period' = CALCULATE ( COUNTROWS ( dim_customer ), KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" ) )
+		formatString: #,0
+		lineageTag: f7af9555-5ef5-4595-bab9-23c013f8e697
+
+	measure 'Repeat Customer %' = DIVIDE ( [Repeat Customers], [Customers In Period] )
+		formatString: 0.0%
+		lineageTag: 928dfd3d-86f0-45a5-adbd-d4a6826bfe6f
+
+	measure 'Segment Spend' = CALCULATE ( SUM ( dim_customer[monetary] ), KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" ) )
+		formatString: #,0
+		lineageTag: 468291b6-a9ba-411f-9602-26f91b185e68
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: d2e7b04b-9786-4b08-bf88-e7758c545442
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_state
+		dataType: string
+		lineageTag: 7bbb188b-b5d6-409e-b57c-0ce23079f2dc
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_purchase_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 787140d6-9164-4c58-a947-3f4bb57270d0
+		summarizeBy: none
+		sourceColumn: first_purchase_date
+
+		variation Variation
+			isDefault
+			relationship: 753773d3-bcf9-4d5b-a523-e610aa074197
+			defaultHierarchy: LocalDateTable_38446caf-ec65-4485-83f3-cacf9ff72acc.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column cohort_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 12856ff2-3d69-4b8a-a1e0-34e0a73fedb1
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		variation Variation
+			isDefault
+			relationship: cbe3b95f-8256-4368-95a1-78f4f5836664
+			defaultHierarchy: LocalDateTable_bf976a59-29f4-4a81-a362-c3a7cdf51ffa.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column last_purchase_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 5963b593-d8d0-4495-b8ea-2c073f67efc5
+		summarizeBy: none
+		sourceColumn: last_purchase_date
+
+		variation Variation
+			isDefault
+			relationship: af4d4bb9-de22-44a2-9797-8faa3829c1aa
+			defaultHierarchy: LocalDateTable_dd9b55b8-9e37-4da3-99be-9500e7528389.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column recency_days
+		dataType: int64
+		formatString: 0
+		lineageTag: fc9b0be0-8acd-48e5-be45-02a37a297e0c
+		summarizeBy: sum
+		sourceColumn: recency_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column frequency
+		dataType: int64
+		formatString: 0
+		lineageTag: b751b97e-adff-4d31-986d-75b305929ce4
+		summarizeBy: sum
+		sourceColumn: frequency
+
+		annotation SummarizationSetBy = Automatic
+
+	column monetary
+		dataType: double
+		lineageTag: 5697aaf4-df33-4afc-9aac-8a3102cc48a0
+		summarizeBy: sum
+		sourceColumn: monetary
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_repeat_customer
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d4b3d262-542d-454a-bc79-9300280e5c36
+		summarizeBy: none
+		sourceColumn: is_repeat_customer
+
+		annotation SummarizationSetBy = Automatic
+
+	column rfm_segment
+		dataType: string
+		lineageTag: 3ecfae32-a867-4d18-b7ba-8ef8e7f10b20
+		summarizeBy: none
+		sourceColumn: rfm_segment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    // Baca CSV hasil run_sql.py
+				    Sumber = Csv.Document(
+				        File.Contents("C:\Users\Arif Raharjo\Documents\olist-business-analysis\data\model\dim_customer.csv"),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    // Baris pertama jadi nama kolom
+				    DenganHeader = Table.PromoteHeaders(Sumber, [PromoteAllScalars = true]),
+				    // Ubah tipe data pakai locale en-US supaya titik desimal terbaca benar
+				    TipeData = Table.TransformColumnTypes(DenganHeader, {{"customer_unique_id", type text}, {"customer_state", type text}, {"first_purchase_date", type date}, {"cohort_month", type date}, {"last_purchase_date", type date}, {"recency_days", Int64.Type}, {"frequency", Int64.Type}, {"monetary", type number}, {"is_repeat_customer", type logical}, {"rfm_segment", type text}}, "en-US")
+				in
+				    TipeData
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

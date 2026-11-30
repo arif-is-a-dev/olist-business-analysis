@@ -1,0 +1,299 @@
+table fact_orders
+	lineageTag: b24f5e6d-0c00-4f84-985f-9d0f936f8e83
+
+	measure 'Total Orders' = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: 86928fe5-33b1-45ae-9548-753f531c9e5b
+
+	measure GMV = CALCULATE ( SUM ( fact_orders[order_value] ), fact_orders[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: 5a48e04d-5661-4bb9-8f57-7d8a8761bf95
+
+	measure AOV = DIVIDE ( [GMV], [Total Orders] )
+		formatString: #,0.00
+		lineageTag: e5561333-02c6-4d5e-b79c-dc434f6adf4a
+
+	measure 'Total Customers' = CALCULATE ( DISTINCTCOUNT ( fact_orders[customer_unique_id] ), fact_orders[is_valid_sale] = TRUE () )
+		formatString: #,0
+		lineageTag: 3075d5a2-e5c2-4d38-88fe-dc1833ddbc02
+
+	measure 'Freight Share %' =
+			DIVIDE (
+				CALCULATE ( SUM ( fact_orders[freight_value] ), fact_orders[is_valid_sale] = TRUE () ),
+				[GMV]
+			)
+		formatString: 0.0%
+		lineageTag: ad20ddf6-2dbb-43c7-a772-1cfa496a36f1
+
+	measure 'GMV Previous Month' = CALCULATE ( [GMV], DATEADD ( dim_date[date], -1, MONTH ) )
+		formatString: #,0
+		lineageTag: 31975238-a247-4e0f-bb44-06af9593d2c6
+
+	measure 'GMV MoM %' = DIVIDE ( [GMV] - [GMV Previous Month], [GMV Previous Month] )
+		formatString: 0.0%
+		lineageTag: c6d13145-a37d-42d8-95b4-aaa7fbb3f375
+
+	measure 'GMV Same Period Last Year' = CALCULATE ( [GMV], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+		formatString: #,0
+		lineageTag: 17038bb5-8c7a-4b42-a191-7ffa95369065
+
+	measure 'GMV YoY %' = DIVIDE ( [GMV] - [GMV Same Period Last Year], [GMV Same Period Last Year] )
+		formatString: 0.0%
+		lineageTag: 9ea3c0d2-4dfb-415f-a200-c43b2094e5d5
+
+	measure 'Delivered Orders' =
+			CALCULATE (
+				COUNTROWS ( fact_orders ),
+				fact_orders[order_status] = "delivered",
+				NOT ISBLANK ( fact_orders[is_late] )
+			)
+		formatString: #,0
+		lineageTag: b2e45172-820c-41b4-98c1-257f3b4d65c2
+
+	measure 'Late Orders' =
+			CALCULATE (
+				COUNTROWS ( fact_orders ),
+				fact_orders[order_status] = "delivered",
+				fact_orders[is_late] = TRUE ()
+			)
+		formatString: #,0
+		lineageTag: 08dfc143-49d7-4754-96ad-b18db5d27003
+
+	measure 'Late Delivery %' = DIVIDE ( [Late Orders], [Delivered Orders] )
+		formatString: 0.0%
+		lineageTag: 16718801-e7ae-4b37-bef2-208e03c6d3ab
+
+	measure 'Avg Delivery Days' = CALCULATE ( AVERAGE ( fact_orders[delivery_days] ), fact_orders[is_valid_sale] = TRUE () )
+		formatString: 0.0
+		lineageTag: 1e7fc3fa-8cdd-4147-acd5-2e56dc7d8dfc
+
+	measure 'Avg Review Score' = CALCULATE ( AVERAGE ( fact_orders[review_score] ), fact_orders[is_valid_sale] = TRUE () )
+		formatString: 0.00
+		lineageTag: fb5e8b63-3aee-4e16-a2ff-1178fae8548a
+
+	measure 'Low Review %' =
+			DIVIDE (
+				CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[review_score] <= 2, fact_orders[is_valid_sale] = TRUE () ),
+				CALCULATE ( COUNTROWS ( fact_orders ), NOT ISBLANK ( fact_orders[review_score] ), fact_orders[is_valid_sale] = TRUE () )
+			)
+		formatString: 0.0%
+		lineageTag: 38fa384c-bec0-48ec-8140-824828f795fd
+
+	measure 'Avg Review (On Time)' = CALCULATE ( AVERAGE ( fact_orders[review_score] ), fact_orders[is_late] = FALSE (), NOT ISBLANK ( fact_orders[is_late] ) )
+		formatString: 0.00
+		lineageTag: 17ad17b1-31c8-413a-86e4-fad33ad01987
+
+	measure 'Avg Review (Late)' = CALCULATE ( AVERAGE ( fact_orders[review_score] ), fact_orders[is_late] = TRUE () )
+		formatString: 0.00
+		lineageTag: 8b7bb086-f28d-455b-b8be-140dea0741a5
+
+	column order_id
+		dataType: string
+		lineageTag: 42241cc8-3a6a-4874-826e-efe3ca4747ac
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: 80acc690-5f52-484a-9566-53f31dd89524
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column purchase_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 5fa5757a-467e-4f53-9444-4212122754b3
+		summarizeBy: none
+		sourceColumn: purchase_date
+
+		variation Variation
+			isDefault
+			relationship: 2089d83a-facd-44c0-bff8-5206e00dccd2
+			defaultHierarchy: LocalDateTable_eb5c191f-0aa7-4b03-8e17-2e51a53b30b2.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_status
+		dataType: string
+		lineageTag: 70de6f23-61cb-405a-86cb-867bf30154ac
+		summarizeBy: none
+		sourceColumn: order_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_valid_sale
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a3b37d26-ef97-4752-85d5-9d128a6fee41
+		summarizeBy: none
+		sourceColumn: is_valid_sale
+
+		annotation SummarizationSetBy = Automatic
+
+	column in_analysis_period
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f7530383-347a-452d-81e0-157db3df6266
+		summarizeBy: none
+		sourceColumn: in_analysis_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_state
+		dataType: string
+		lineageTag: c78c4641-3a33-44e4-9571-f162248ccee2
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column items_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 702deb76-ed51-4fbd-a452-3ec97ab21be4
+		summarizeBy: sum
+		sourceColumn: items_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_value
+		dataType: double
+		lineageTag: a0423f57-2beb-4563-9e40-b10fe8f35214
+		summarizeBy: sum
+		sourceColumn: product_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_value
+		dataType: double
+		lineageTag: f66c41ec-918c-46f0-9cb2-35515e5dfeea
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column order_value
+		dataType: double
+		lineageTag: 96719246-e45a-49f0-8f10-09c7c5df58ac
+		summarizeBy: sum
+		sourceColumn: order_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column payment_value
+		dataType: double
+		lineageTag: a073991e-54ad-4d83-8795-3b2ea74d3bc5
+		summarizeBy: sum
+		sourceColumn: payment_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column main_payment_type
+		dataType: string
+		lineageTag: e135dcd1-cfa8-46e6-b4f1-fdaf135175f7
+		summarizeBy: none
+		sourceColumn: main_payment_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column max_installments
+		dataType: int64
+		formatString: 0
+		lineageTag: fb67ee45-0a21-4407-9387-bcbd765b5ba2
+		summarizeBy: sum
+		sourceColumn: max_installments
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivery_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 99687b22-ede9-4a34-b943-e15c8a08511b
+		summarizeBy: sum
+		sourceColumn: delivery_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_vs_estimate
+		dataType: int64
+		formatString: 0
+		lineageTag: bba6cdd8-885f-4b63-a464-80573072495c
+		summarizeBy: sum
+		sourceColumn: days_vs_estimate
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_late
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f6dfe5d7-a0cc-46df-92e0-0ac844a306fd
+		summarizeBy: none
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_score
+		dataType: int64
+		formatString: 0
+		lineageTag: bedd894c-9c1d-40b2-bd7f-4610b4dfe7fe
+		summarizeBy: sum
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_comment
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 7db3d95c-b6e0-47db-94fb-5e72c3d1c617
+		summarizeBy: none
+		sourceColumn: has_comment
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivery_bucket =
+			SWITCH (
+				TRUE (),
+				ISBLANK ( fact_orders[days_vs_estimate] ), BLANK (),
+				fact_orders[days_vs_estimate] <= -10, "1. Cepat >=10 hari",
+				fact_orders[days_vs_estimate] <= -1, "2. Cepat 1-9 hari",
+				fact_orders[days_vs_estimate] = 0, "3. Tepat waktu",
+				fact_orders[days_vs_estimate] <= 7, "4. Telat 1-7 hari",
+				"5. Telat >7 hari"
+			)
+		lineageTag: 8782288a-decd-47a3-a729-73fcd7b90452
+		summarizeBy: none
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    // Baca CSV hasil run_sql.py
+				    Sumber = Csv.Document(
+				        File.Contents("C:\Users\Arif Raharjo\Documents\olist-business-analysis\data\model\fact_orders.csv"),
+				        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				    ),
+				    // Baris pertama jadi nama kolom
+				    DenganHeader = Table.PromoteHeaders(Sumber, [PromoteAllScalars = true]),
+				    // Ubah tipe data pakai locale en-US supaya titik desimal terbaca benar
+				    TipeData = Table.TransformColumnTypes(DenganHeader, {{"order_id", type text}, {"customer_unique_id", type text}, {"purchase_date", type date}, {"order_status", type text}, {"is_valid_sale", type logical}, {"in_analysis_period", type logical}, {"customer_state", type text}, {"items_count", Int64.Type}, {"product_value", type number}, {"freight_value", type number}, {"order_value", type number}, {"payment_value", type number}, {"main_payment_type", type text}, {"max_installments", Int64.Type}, {"delivery_days", Int64.Type}, {"days_vs_estimate", Int64.Type}, {"is_late", type logical}, {"review_score", Int64.Type}, {"has_comment", type logical}}, "en-US")
+				in
+				    TipeData
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

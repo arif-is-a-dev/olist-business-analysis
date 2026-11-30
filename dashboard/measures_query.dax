@@ -1,0 +1,114 @@
+// Tempel di DAX query view Power BI, Run, lalu klik "Update model with changes".
+// Hasil EVALUATE = angka validasi (bandingkan dengan target di measures.dax).
+DEFINE
+    // ---------- PENJUALAN ----------
+    MEASURE fact_orders[Total Orders] =
+        CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_valid_sale] = TRUE () )
+    MEASURE fact_orders[GMV] =
+        CALCULATE ( SUM ( fact_orders[order_value] ), fact_orders[is_valid_sale] = TRUE () )
+    MEASURE fact_orders[AOV] =
+        DIVIDE ( [GMV], [Total Orders] )
+    MEASURE fact_orders[Total Customers] =
+        CALCULATE ( DISTINCTCOUNT ( fact_orders[customer_unique_id] ), fact_orders[is_valid_sale] = TRUE () )
+    MEASURE fact_orders[Freight Share %] =
+        DIVIDE (
+            CALCULATE ( SUM ( fact_orders[freight_value] ), fact_orders[is_valid_sale] = TRUE () ),
+            [GMV]
+        )
+    MEASURE fact_orders[GMV Previous Month] =
+        CALCULATE ( [GMV], DATEADD ( dim_date[date], -1, MONTH ) )
+    MEASURE fact_orders[GMV MoM %] =
+        DIVIDE ( [GMV] - [GMV Previous Month], [GMV Previous Month] )
+    MEASURE fact_orders[GMV Same Period Last Year] =
+        CALCULATE ( [GMV], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+    MEASURE fact_orders[GMV YoY %] =
+        DIVIDE ( [GMV] - [GMV Same Period Last Year], [GMV Same Period Last Year] )
+    // ---------- PENGIRIMAN & KEPUASAN ----------
+    MEASURE fact_orders[Delivered Orders] =
+        CALCULATE (
+            COUNTROWS ( fact_orders ),
+            fact_orders[order_status] = "delivered",
+            NOT ISBLANK ( fact_orders[is_late] )
+        )
+    MEASURE fact_orders[Late Orders] =
+        CALCULATE (
+            COUNTROWS ( fact_orders ),
+            fact_orders[order_status] = "delivered",
+            fact_orders[is_late] = TRUE ()
+        )
+    MEASURE fact_orders[Late Delivery %] =
+        DIVIDE ( [Late Orders], [Delivered Orders] )
+    MEASURE fact_orders[Avg Delivery Days] =
+        CALCULATE ( AVERAGE ( fact_orders[delivery_days] ), fact_orders[is_valid_sale] = TRUE () )
+    MEASURE fact_orders[Avg Review Score] =
+        CALCULATE ( AVERAGE ( fact_orders[review_score] ), fact_orders[is_valid_sale] = TRUE () )
+    MEASURE fact_orders[Low Review %] =
+        DIVIDE (
+            CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[review_score] <= 2, fact_orders[is_valid_sale] = TRUE () ),
+            CALCULATE ( COUNTROWS ( fact_orders ), NOT ISBLANK ( fact_orders[review_score] ), fact_orders[is_valid_sale] = TRUE () )
+        )
+    MEASURE fact_orders[Avg Review (On Time)] =
+        // NOT ISBLANK wajib: di DAX, BLANK = FALSE() dianggap benar,
+        // jadi tanpa ini order yang belum terkirim ikut terhitung
+        CALCULATE (
+            AVERAGE ( fact_orders[review_score] ),
+            fact_orders[is_late] = FALSE (),
+            NOT ISBLANK ( fact_orders[is_late] )
+        )
+    MEASURE fact_orders[Avg Review (Late)] =
+        CALCULATE ( AVERAGE ( fact_orders[review_score] ), fact_orders[is_late] = TRUE () )
+    // ---------- PELANGGAN ----------
+    MEASURE dim_customer[Repeat Customers] =
+        // KEEPFILTERS supaya filter dari sumbu chart (misalnya rfm_segment) tidak tertimpa
+        CALCULATE (
+            COUNTROWS ( dim_customer ),
+            KEEPFILTERS ( dim_customer[is_repeat_customer] = TRUE () ),
+            KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" )
+        )
+    MEASURE dim_customer[Customers In Period] =
+        CALCULATE ( COUNTROWS ( dim_customer ), KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" ) )
+    MEASURE dim_customer[Repeat Customer %] =
+        DIVIDE ( [Repeat Customers], [Customers In Period] )
+    MEASURE dim_customer[Segment Spend] =
+        CALCULATE ( SUM ( dim_customer[monetary] ), KEEPFILTERS ( dim_customer[rfm_segment] <> "Di luar periode" ) )
+    // ---------- PRODUK & SELLER ----------
+    MEASURE fact_order_items[Product Revenue] =
+        CALCULATE ( SUM ( fact_order_items[price] ), fact_order_items[is_valid_sale] = TRUE () )
+    MEASURE fact_order_items[Active Sellers] =
+        CALCULATE ( DISTINCTCOUNT ( fact_order_items[seller_id] ), fact_order_items[is_valid_sale] = TRUE () )
+    MEASURE fact_order_items[Seller Orders] =
+        CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), fact_order_items[is_valid_sale] = TRUE () )
+    MEASURE fact_order_items[Seller Avg Review] =
+        CALCULATE ( AVERAGE ( fact_order_items[review_score] ), fact_order_items[is_valid_sale] = TRUE () )
+    MEASURE fact_order_items[Seller Late %] =
+        DIVIDE (
+            CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), fact_order_items[is_late] = TRUE () ),
+            CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_id] ), NOT ISBLANK ( fact_order_items[is_late] ) )
+        )
+    MEASURE fact_order_items[Category Cumulative %] =
+        // % kumulatif untuk chart Pareto. ALL() supaya total tetap dari SEMUA kategori,
+        // walaupun chart hanya menampilkan 25 kategori teratas.
+        VAR revenue_kategori_ini = [Product Revenue]
+        VAR semua_kategori =
+            ADDCOLUMNS ( ALL ( dim_product[category_name] ), "@revenue", [Product Revenue] )
+        VAR revenue_kumulatif =
+            SUMX ( FILTER ( semua_kategori, [@revenue] >= revenue_kategori_ini ), [@revenue] )
+        VAR revenue_total =
+            SUMX ( semua_kategori, [@revenue] )
+        RETURN
+            DIVIDE ( revenue_kumulatif, revenue_total )
+
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "GMV", [GMV],
+        "Total Orders", [Total Orders],
+        "AOV", [AOV],
+        "Late Delivery %", [Late Delivery %],
+        "Avg Review", [Avg Review Score],
+        "Review On Time", [Avg Review (On Time)],
+        "Review Late", [Avg Review (Late)],
+        "Repeat %", [Repeat Customer %]
+    ),
+    dim_date[in_analysis_period] = TRUE ()
+)
